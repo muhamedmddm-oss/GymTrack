@@ -4,6 +4,7 @@ package com.example.gymtrack.home
 
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
@@ -42,7 +43,7 @@ private val Green = Color(0xFF4CAF50)
 // Home Screen
 
 @Composable
-fun HomeScreen() {
+fun HomeScreen(onOpenCoach: (() -> Unit)? = null) {
     val appContext = LocalContext.current.applicationContext
 
     val viewModel: HomeViewModel = viewModel(
@@ -65,6 +66,7 @@ fun HomeScreen() {
         completedSessions = completedSessions,
         weeklySessions = weeklySessions,
         lastWorkout = lastWorkout,
+        onOpenCoach = onOpenCoach,
         modifier = Modifier
             .fillMaxSize()
             .background(Dark)
@@ -131,6 +133,7 @@ fun HomeTab(
     completedSessions: Int = 0,
     weeklySessions: Int = 0,
     lastWorkout: com.example.gymtrack.data.entity.WorkoutSessionEntity? = null,
+    onOpenCoach: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
 
@@ -219,6 +222,21 @@ fun HomeTab(
             )
         } else {
             Text("No completed workouts yet.", color = Gray, fontSize = 14.sp)
+        }
+
+        if (onOpenCoach != null) {
+            Spacer(modifier = Modifier.height(28.dp))
+
+            SectionTitle(title = "AI Coach")
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Box(modifier = Modifier.clickable(onClick = onOpenCoach)) {
+                WorkoutCard(
+                    title = "GymTrack Coach",
+                    subtitle = "Ask about your plans and progress, or let the AI create and edit plans"
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(20.dp))

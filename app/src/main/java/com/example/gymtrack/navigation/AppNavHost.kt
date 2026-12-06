@@ -12,11 +12,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.gymtrack.GymSetupApp
+import com.example.gymtrack.agent.ui.AgentRoute
 import com.example.gymtrack.activeworkout.ActiveWorkoutRoutes
 import com.example.gymtrack.activeworkout.activeWorkoutNavGraph
 import com.example.gymtrack.home.BottomNavigationBar
 import com.example.gymtrack.home.HomeScreen
 import com.example.gymtrack.statistics.WorkoutStatisticsRoute
+import com.example.gymtrack.workout.DayExercisesSection
 import com.example.gymtrack.workout.WorkoutRoutes
 import com.example.gymtrack.workout.workoutNavGraph
 
@@ -25,6 +27,7 @@ object AppRoutes {
     const val HOME = "home"
     const val STATISTICS = "statistics"
     const val PROFILE = "profile"
+    const val COACH = "coach"
 }
 
 /**
@@ -43,7 +46,7 @@ fun AppNavHost() {
         currentRoute != null && currentRoute != AppRoutes.SETUP
 
     val selectedTab = when (currentRoute) {
-        AppRoutes.HOME -> 0
+        AppRoutes.HOME, AppRoutes.COACH -> 0
         AppRoutes.STATISTICS -> 2
         AppRoutes.PROFILE -> 3
         else -> 1
@@ -102,7 +105,18 @@ fun AppNavHost() {
 
             // Home Page
             composable(AppRoutes.HOME) {
-                HomeScreen()
+                HomeScreen(
+                    onOpenCoach = { navController.navigate(AppRoutes.COACH) }
+                )
+            }
+
+            // AI Agent – "GymTrack Coach". Its open_active_workout tool only emits an event; navigation stays here.
+            composable(AppRoutes.COACH) {
+                AgentRoute(
+                    onOpenWorkout = { dayId ->
+                        navController.navigate(ActiveWorkoutRoutes.activeWorkout(dayId))
+                    }
+                )
             }
 
             // Person 6 – live statistics calculated from completed Room sessions.
@@ -118,6 +132,8 @@ fun AppNavHost() {
             // Person 2 – Workout Schedule Management
             workoutNavGraph(
                 navController = navController,
+                // Planned exercises of a day: list, add and delete on the Day Details screen.
+                exerciseContent = { dayId -> DayExercisesSection(dayId) },
                 onStartWorkout = { dayId ->
                     navController.navigate(
                         ActiveWorkoutRoutes.activeWorkout(dayId)

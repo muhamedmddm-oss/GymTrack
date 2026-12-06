@@ -19,10 +19,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * Builds a REAL version-1 database (the temporary Person 2 schema, written with plain SQL),
- * fills it with data, then opens it with the final Room database and checks that nothing was lost.
- */
+
 @RunWith(AndroidJUnit4::class)
 class GymTrackMigrationTest {
 

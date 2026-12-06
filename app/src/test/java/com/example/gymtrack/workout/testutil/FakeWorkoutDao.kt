@@ -8,10 +8,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
-/**
- * In-memory stand-in for the Room DAO so the repository logic can be tested on the JVM.
- * The real @Transaction methods of [WorkoutDao] are inherited and run on top of these fakes.
- */
+
 class FakeWorkoutDao : WorkoutDao() {
 
     val plans = MutableStateFlow<List<WorkoutPlanEntity>>(emptyList())

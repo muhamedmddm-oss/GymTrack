@@ -19,7 +19,6 @@ import org.junit.Test
 
 class WorkoutRepositoryImplTest {
 
-    /** Test double for Person 3/4: lets a test decide which days have exercises/history. */
     private class FakeUsage : WorkoutDayUsageProvider {
         val counts = MutableStateFlow<Map<Long, Int>>(emptyMap())
         val inUse = mutableSetOf<Long>()
@@ -118,7 +117,7 @@ class WorkoutRepositoryImplTest {
 
         assertEquals(2, repo.getPlan(id)!!.days.size)         // hidden from the schedule…
         val legsRow = dao.days.value.single { it.id == saved[2].id }
-        assertTrue(legsRow.isArchived)                        // …but the row (history) still exists
+        assertTrue(legsRow.isArchived)                        // but the row (history) still exists
     }
 
     @Test

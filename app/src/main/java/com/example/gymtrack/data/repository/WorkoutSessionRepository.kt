@@ -1,3 +1,4 @@
+
 package com.example.gymtrack.data.repository
 
 import com.example.gymtrack.data.dao.SessionExerciseDraft
@@ -12,7 +13,6 @@ class WorkoutSessionRepository(
     private val dao: WorkoutSessionDao,
     private val clock: () -> Long = { System.currentTimeMillis() }
 ) {
-    // ---- Running a workout ----
 
     suspend fun startSession(
         dayId: Long?,
@@ -21,28 +21,42 @@ class WorkoutSessionRepository(
         startRunning: Boolean = false
     ): Long {
         val now = clock()
+
         return dao.insertSession(
             WorkoutSessionEntity(
                 workoutDayId = dayId,
                 dayName = dayName,
                 planName = planName,
                 startTime = now,
-                // Active Workout: the timer starts together with the session.
                 runningSinceMillis = if (startRunning) now else null
             )
         )
     }
 
-    suspend fun getUnfinishedSessionForDay(dayId: Long): WorkoutSessionEntity? =
+    suspend fun getUnfinishedSessionForDay(
+        dayId: Long
+    ): WorkoutSessionEntity? =
         dao.getUnfinishedSessionForDay(dayId)
 
-    suspend fun getSessionDetails(sessionId: Long): SessionWithDetails? = dao.getSessionWithDetails(sessionId)
+    suspend fun getSessionDetails(
+        sessionId: Long
+    ): SessionWithDetails? =
+        dao.getSessionWithDetails(sessionId)
 
-    suspend fun saveTimerState(sessionId: Long, accumulatedMillis: Long, runningSinceMillis: Long?) =
-        dao.updateTimerState(sessionId, accumulatedMillis, runningSinceMillis)
+    suspend fun saveTimerState(
+        sessionId: Long,
+        accumulatedMillis: Long,
+        runningSinceMillis: Long?
+    ) = dao.updateTimerState(
+        sessionId,
+        accumulatedMillis,
+        runningSinceMillis
+    )
 
-    suspend fun addExercisesWithSets(sessionId: Long, exercises: List<SessionExerciseDraft>) =
-        dao.addExercisesWithSets(sessionId, exercises)
+    suspend fun addExercisesWithSets(
+        sessionId: Long,
+        exercises: List<SessionExerciseDraft>
+    ) = dao.addExercisesWithSets(sessionId, exercises)
 
     suspend fun addExerciseWithSets(
         sessionId: Long,
@@ -60,18 +74,28 @@ class WorkoutSessionRepository(
         sets
     )
 
-    suspend fun getSets(sessionExerciseId: Long): List<SessionSetEntity> = dao.getSets(sessionExerciseId)
+    suspend fun getSets(
+        sessionExerciseId: Long
+    ): List<SessionSetEntity> =
+        dao.getSets(sessionExerciseId)
 
-    suspend fun updateSets(sets: List<SessionSetEntity>) = dao.updateSets(sets)
+    suspend fun updateSets(
+        sets: List<SessionSetEntity>
+    ) = dao.updateSets(sets)
 
-    suspend fun deleteSet(setId: Long) = dao.deleteSet(setId)
+    suspend fun deleteSet(setId: Long) =
+        dao.deleteSet(setId)
 
-    /** Removes an exercise (and, through CASCADE, its sets) from a session. */
-    suspend fun removeExerciseFromSession(sessionExerciseId: Long) = dao.deleteSessionExercise(sessionExerciseId)
+    suspend fun removeExerciseFromSession(
+        sessionExerciseId: Long
+    ) = dao.deleteSessionExercise(sessionExerciseId)
 
-   
-    suspend fun finishSessionWithDuration(sessionId: Long, durationMillis: Long) {
+    suspend fun finishSessionWithDuration(
+        sessionId: Long,
+        durationMillis: Long
+    ) {
         val safeMillis = durationMillis.coerceAtLeast(0)
+
         dao.markFinished(
             sessionId = sessionId,
             endTime = clock(),
@@ -80,7 +104,6 @@ class WorkoutSessionRepository(
         )
     }
 
-    /** Adds an exercise to a running session. Returns the session-exercise id. */
     suspend fun addExerciseToSession(
         sessionId: Long,
         exerciseId: Long?,
@@ -112,33 +135,55 @@ class WorkoutSessionRepository(
         )
     )
 
-    suspend fun updateSet(set: SessionSetEntity) = dao.updateSet(set)
+    suspend fun updateSet(set: SessionSetEntity) =
+        dao.updateSet(set)
 
-    /** Ends the session and stores its duration. No-op if the session does not exist. */
     suspend fun finishSession(sessionId: Long) {
         val session = dao.getSession(sessionId) ?: return
         val end = clock()
+
         dao.updateSession(
-            session.copy(endTime = end, durationSeconds = ((end - session.startTime) / 1000).coerceAtLeast(0))
+            session.copy(
+                endTime = end,
+                durationSeconds = ((end - session.startTime) / 1000)
+                    .coerceAtLeast(0)
+            )
         )
     }
 
-    /** Saves an already-finished workout (session + exercises + sets) in one transaction. */
     suspend fun saveCompletedSession(
         session: WorkoutSessionEntity,
         exercises: List<SessionExerciseDraft>
     ): Long = dao.insertSessionWithDetails(session, exercises)
 
-    suspend fun deleteSession(sessionId: Long) = dao.deleteSession(sessionId)
+    suspend fun deleteSession(sessionId: Long) =
+        dao.deleteSession(sessionId)
 
-    //  Reading history 
+    fun observeAllSessions(): Flow<List<WorkoutSessionEntity>> =
+        dao.observeAllSessions()
 
-    fun observeAllSessions(): Flow<List<WorkoutSessionEntity>> = dao.observeAllSessions()
-    fun observeSessionsForDay(dayId: Long): Flow<List<WorkoutSessionEntity>> = dao.observeSessionsForDay(dayId)
-    fun observeSessionDetails(sessionId: Long): Flow<SessionWithDetails?> = dao.observeSessionWithDetails(sessionId)
-    fun observeAllSessionDetails(): Flow<List<SessionWithDetails>> = dao.observeAllSessionsWithDetails()
-    fun observeLastFinishedSession(): Flow<WorkoutSessionEntity?> = dao.observeLastFinishedSession()
-    fun observeFinishedSessionCount(): Flow<Int> = dao.observeFinishedSessionCount()
-    fun observeFinishedSessionsBetween(startInclusive: Long, endExclusive: Long): Flow<List<WorkoutSessionEntity>> =
+    fun observeSessionsForDay(
+        dayId: Long
+    ): Flow<List<WorkoutSessionEntity>> =
+        dao.observeSessionsForDay(dayId)
+
+    fun observeSessionDetails(
+        sessionId: Long
+    ): Flow<SessionWithDetails?> =
+        dao.observeSessionWithDetails(sessionId)
+
+    fun observeAllSessionDetails(): Flow<List<SessionWithDetails>> =
+        dao.observeAllSessionsWithDetails()
+
+    fun observeLastFinishedSession(): Flow<WorkoutSessionEntity?> =
+        dao.observeLastFinishedSession()
+
+    fun observeFinishedSessionCount(): Flow<Int> =
+        dao.observeFinishedSessionCount()
+
+    fun observeFinishedSessionsBetween(
+        startInclusive: Long,
+        endExclusive: Long
+    ): Flow<List<WorkoutSessionEntity>> =
         dao.observeFinishedSessionsBetween(startInclusive, endExclusive)
 }

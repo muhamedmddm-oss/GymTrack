@@ -10,16 +10,34 @@ import com.example.gymtrack.data.entity.WorkoutSessionEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Assert.*
+import org.junit.Before
 import org.junit.Test
+import org.mockito.Mock
+import org.mockito.MockitoAnnotations
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.any
-import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoMoreInteractions
 import org.mockito.kotlin.whenever
 
 class WorkoutSessionRepositoryTest {
+
+    @Mock
+    private lateinit var dao: WorkoutSessionDao
+
+    private lateinit var closeable: AutoCloseable
+
+    @Before
+    fun setUp() {
+        closeable = MockitoAnnotations.openMocks(this)
+    }
+
+    @After
+    fun tearDown() {
+        closeable.close()
+    }
 
     private fun createSession(
         id: Long = 1L,
@@ -58,7 +76,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun startSession_savesCorrectData() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         whenever(dao.insertSession(any())).thenReturn(1L)
 
         val repository = WorkoutSessionRepository(dao) { 10000L }
@@ -82,7 +99,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun startRunningSession_startsTimerImmediately() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         whenever(dao.insertSession(any())).thenReturn(2L)
 
         val repository = WorkoutSessionRepository(dao) { 20000L }
@@ -102,7 +118,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun startSession_allowsNullDayId() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         whenever(dao.insertSession(any())).thenReturn(3L)
 
         val repository = WorkoutSessionRepository(dao) { 30000L }
@@ -121,7 +136,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun getUnfinishedSessionForDay_returnsDaoResult() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         val session = createSession()
 
         whenever(dao.getUnfinishedSessionForDay(5L))
@@ -135,7 +149,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun getUnfinishedSessionForDay_returnsNullWhenMissing() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         whenever(dao.getUnfinishedSessionForDay(5L)).thenReturn(null)
 
         val repository = WorkoutSessionRepository(dao)
@@ -145,7 +158,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun getSessionDetails_returnsDaoResult() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         val details = SessionWithDetails(createSession(), emptyList())
 
         whenever(dao.getSessionWithDetails(1L)).thenReturn(details)
@@ -158,7 +170,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun getSessionDetails_returnsNullWhenMissing() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         whenever(dao.getSessionWithDetails(1L)).thenReturn(null)
 
         val repository = WorkoutSessionRepository(dao)
@@ -168,7 +179,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun saveTimerState_updatesDao() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         val repository = WorkoutSessionRepository(dao)
 
         repository.saveTimerState(1L, 50000L, 60000L)
@@ -178,7 +188,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun saveTimerState_allowsPausedTimer() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         val repository = WorkoutSessionRepository(dao)
 
         repository.saveTimerState(1L, 50000L, null)
@@ -188,7 +197,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun addExercisesWithSets_delegatesToDao() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         val repository = WorkoutSessionRepository(dao)
 
         val draft = SessionExerciseDraft(
@@ -203,7 +211,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun addExerciseWithSets_savesCorrectExercise() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         whenever(dao.insertExerciseWithSets(any(), any())).thenReturn(7L)
 
         val repository = WorkoutSessionRepository(dao)
@@ -228,7 +235,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun addExerciseWithSets_allowsNullExerciseId() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         whenever(dao.insertExerciseWithSets(any(), any())).thenReturn(8L)
 
         val repository = WorkoutSessionRepository(dao)
@@ -245,7 +251,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun getSets_returnsDaoResult() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         val sets = listOf(createSet(), createSet(2L, 1L))
 
         whenever(dao.getSets(1L)).thenReturn(sets)
@@ -257,7 +262,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun updateSets_updatesDao() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         val repository = WorkoutSessionRepository(dao)
         val sets = listOf(createSet(), createSet(2L))
 
@@ -268,7 +272,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun deleteSet_deletesCorrectSet() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         val repository = WorkoutSessionRepository(dao)
 
         repository.deleteSet(5L)
@@ -278,7 +281,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun removeExerciseFromSession_deletesCorrectExercise() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         val repository = WorkoutSessionRepository(dao)
 
         repository.removeExerciseFromSession(4L)
@@ -288,7 +290,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun finishSessionWithDuration_savesCorrectDuration() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         val repository = WorkoutSessionRepository(dao) { 30000L }
 
         repository.finishSessionWithDuration(7L, 65000L)
@@ -303,7 +304,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun finishSessionWithDuration_negativeDurationBecomesZero() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         val repository = WorkoutSessionRepository(dao) { 40000L }
 
         repository.finishSessionWithDuration(8L, -5000L)
@@ -318,7 +318,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun addExerciseToSession_savesCorrectData() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         whenever(dao.insertSessionExercise(any())).thenReturn(9L)
 
         val repository = WorkoutSessionRepository(dao)
@@ -342,7 +341,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun logSet_completedSet_savesCorrectData() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         whenever(dao.insertSet(any())).thenReturn(10L)
 
         val repository = WorkoutSessionRepository(dao) { 60000L }
@@ -369,7 +367,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun logSet_incompleteSet_hasNoCompletionTime() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         whenever(dao.insertSet(any())).thenReturn(11L)
 
         val repository = WorkoutSessionRepository(dao) { 70000L }
@@ -391,7 +388,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun logSet_allowsNullWeight() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         whenever(dao.insertSet(any())).thenReturn(12L)
 
         val repository = WorkoutSessionRepository(dao)
@@ -406,7 +402,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun updateSet_updatesDao() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         val repository = WorkoutSessionRepository(dao)
         val set = createSet()
 
@@ -417,7 +412,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun finishSession_updatesSessionWithDuration() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         val session = createSession(startTime = 10000L)
 
         whenever(dao.getSession(1L)).thenReturn(session)
@@ -435,7 +429,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun finishSession_missingSessionDoesNothing() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         whenever(dao.getSession(9L)).thenReturn(null)
 
         val repository = WorkoutSessionRepository(dao) { 50000L }
@@ -448,7 +441,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun finishSession_negativeDurationBecomesZero() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         val session = createSession(startTime = 50000L)
 
         whenever(dao.getSession(1L)).thenReturn(session)
@@ -465,7 +457,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun saveCompletedSession_delegatesToDao() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         whenever(dao.insertSessionWithDetails(any(), any())).thenReturn(20L)
 
         val repository = WorkoutSessionRepository(dao)
@@ -482,7 +473,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun deleteSession_deletesCorrectSession() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         val repository = WorkoutSessionRepository(dao)
 
         repository.deleteSession(15L)
@@ -492,7 +482,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun observeAllSessions_emitsDaoData() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         val sessions = listOf(createSession())
 
         whenever(dao.observeAllSessions()).thenReturn(flowOf(sessions))
@@ -504,7 +493,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun observeSessionsForDay_emitsDaoData() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         val sessions = listOf(createSession())
 
         whenever(dao.observeSessionsForDay(5L)).thenReturn(flowOf(sessions))
@@ -516,7 +504,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun observeSessionDetails_emitsDaoData() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         val details = SessionWithDetails(createSession(), emptyList())
 
         whenever(dao.observeSessionWithDetails(1L))
@@ -529,7 +516,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun observeAllSessionDetails_emitsDaoData() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         val details = listOf(SessionWithDetails(createSession(), emptyList()))
 
         whenever(dao.observeAllSessionsWithDetails())
@@ -542,7 +528,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun observeLastFinishedSession_emitsDaoData() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         val session = createSession()
 
         whenever(dao.observeLastFinishedSession()).thenReturn(flowOf(session))
@@ -554,7 +539,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun observeFinishedSessionCount_emitsDaoData() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         whenever(dao.observeFinishedSessionCount()).thenReturn(flowOf(5))
 
         val repository = WorkoutSessionRepository(dao)
@@ -564,7 +548,6 @@ class WorkoutSessionRepositoryTest {
 
     @Test
     fun observeFinishedSessionsBetween_emitsDaoData() = runTest {
-        val dao = mock<WorkoutSessionDao>()
         val sessions = listOf(createSession())
 
         whenever(dao.observeFinishedSessionsBetween(100L, 200L))

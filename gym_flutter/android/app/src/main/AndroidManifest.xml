@@ -1,4 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Read and write the GymTrack app's shared database (a signature permission defined by
+         GymTrack: granted only when both apps are signed with the same key, and GymTrack is
+         installed FIRST). -->
+    <uses-permission android:name="com.example.gymtrack.permission.SHARED_DATA" />
     <application
         android:label="gym"
         android:name="${applicationName}"
@@ -37,6 +41,8 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- Android 11+ package visibility: lets this app see GymTrack's provider and activity. -->
+        <package android:name="com.example.gymtrack" />
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>

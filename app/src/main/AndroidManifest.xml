@@ -5,6 +5,15 @@
     <!-- Needed by the AI Agent (Coach screen) to reach the LLM / backend proxy. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Shared data with the GymTrack Flutter app. "signature": only apps signed with the SAME
+         certificate as this app can be granted it (see shared/SharedDataContract.kt). -->
+    <permission
+        android:name="com.example.gymtrack.permission.SHARED_DATA"
+        android:description="@string/shared_data_permission_description"
+        android:label="@string/shared_data_permission_label"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.example.gymtrack.permission.SHARED_DATA" />
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -19,13 +28,32 @@
             android:exported="true"
             android:label="@string/app_name"
             android:theme="@style/Theme.GymTrack"
+            android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!-- Opened by the Flutter app: gymtrack://open/coach , gymtrack://open/workout?dayId=N
+                 singleTask: if GymTrack is already running, the SAME activity receives the link
+                 in onNewIntent() instead of a duplicate being created. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data
+                    android:host="open"
+                    android:scheme="gymtrack" />
+            </intent-filter>
         </activity>
+
+        <!-- The ONE Room database, shared with the Flutter app through call() only. -->
+        <provider
+            android:name=".shared.SharedDataProvider"
+            android:authorities="com.example.gymtrack.shared"
+            android:exported="true"
+            android:permission="com.example.gymtrack.permission.SHARED_DATA" />
     </application>
 
 </manifest>

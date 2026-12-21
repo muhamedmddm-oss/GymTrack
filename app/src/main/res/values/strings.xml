@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">GymTrack</string>
+    <string name="shared_data_permission_label">GymTrack shared data</string>
+    <string name="shared_data_permission_description">Read and change your GymTrack profile, plans and workouts.</string>
 </resources>

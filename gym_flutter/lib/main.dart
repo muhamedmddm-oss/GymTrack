@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:gym/homepage.dart';
-import 'package:gym/profile.dart';
+import 'package:gym/data/gymtrack_store.dart';
+import 'package:gym/mainpage.dart';
 import 'package:gym/profileSetup.dart';
 import 'package:gym/splashscreen.dart';
 import 'package:gym/themes/color.dart';
-import 'package:gym/workoutplan.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 
 void main() {
@@ -12,7 +11,10 @@ void main() {
 }
 
 class MyApp extends StatefulWidget {
-  const MyApp({super.key});
+  /// Lets tests pass a store with a fake bridge.
+  final GymTrackStore? store;
+
+  const MyApp({super.key, this.store});
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -23,9 +25,27 @@ class _MyAppState extends State<MyApp> {
 
   int currentIndex = 0;
 
+  // The data shared with the GymTrack app (its Room database), for every screen.
+  late final GymTrackStore store = widget.store ?? GymTrackStore();
+
+  @override
+  void initState() {
+    super.initState();
+    store.start();
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    if (widget.store == null) store.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return GymTrackScope(
+      store: store,
+      child: MaterialApp(
       home: SafeArea(
         child: Scaffold(
           backgroundColor: AppColors.background,
@@ -70,10 +90,14 @@ class _MyAppState extends State<MyApp> {
                   builder: (context) {
                     return MaterialButton(
                       onPressed: () {
+                        // A profile already saved (here or in the GymTrack app) skips setup.
+                        final hasProfile = store.snapshot.profile != null;
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => ProfileSetupPage(),
+                            builder: (context) => hasProfile
+                                ? const Mainpage()
+                                : const ProfileSetupPage(),
                           ),
                         );
                       },
@@ -96,6 +120,7 @@ class _MyAppState extends State<MyApp> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

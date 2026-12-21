@@ -23,6 +23,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.example.gymtrack.data.saveProfileToDatabase
 import com.example.gymtrack.data.syncProfileToDatabaseIfMissing
+import com.example.gymtrack.data.hasProfileInDatabase
 
 private val Background = Color(0xFF080B09)
 private val CardColor = Color(0xFF171E19)
@@ -96,6 +97,9 @@ fun GymSetupApp(onFinished: () -> Unit = {}) {
         if (existing != null) {
             // Returning user: make sure the profile is also in the database, then go straight to the app.
             syncProfileToDatabaseIfMissing(context, existing)
+            onFinished()
+        } else if (hasProfileInDatabase(context)) {
+            // Profile created in the GymTrack Flutter app (same shared Room database).
             onFinished()
         } else {
             screen = "onboarding"

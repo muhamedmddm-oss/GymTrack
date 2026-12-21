@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:gym/data/gymtrack_store.dart';
 import 'package:gym/themes/color.dart';
 
 class Exercise {
@@ -61,29 +62,93 @@ class _WorkoutPlanPageState extends State<WorkoutPlanPage> {
     );
   }
 
-  void savePlan() {
+  // The last plan saved from this form, so "Go To Start" after "Save Plan" doesn't save it twice.
+  String? _savedSignature;
+  List<SavedDay> _savedDays = const [];
+  bool _busy = false;
+
+  /// Checks the form like before; returns false (and shows why) when something is missing.
+  bool _validate() {
     if (planName.text.trim().isEmpty) {
       showMessage('Enter the plan name');
-      return;
+      return false;
     }
 
     for (int i = 0; i < days.length; i++) {
       if (days[i].name.trim().isEmpty || days[i].weekday == null) {
         showMessage('Fill the name and weekday for Day ${i + 1}');
-        return;
+        return false;
       }
 
       if (!days[i].exercises.any((e) => e.name.trim().isNotEmpty)) {
         showMessage('Add an exercise to Day ${i + 1}');
-        return;
+        return false;
       }
     }
+    return true;
+  }
+
+  String _signature() => [
+        planName.text.trim(),
+        for (final d in days) ...[
+          d.name.trim(),
+          d.weekday,
+          for (final e in d.exercises) '${e.name.trim()}|${e.sets}|${e.reps}',
+        ],
+      ].join('\n');
+
+  /// Saves the plan into the GymTrack app's database. Returns its days, or null if not saved.
+  Future<List<SavedDay>?> _save() async {
+    if (!_validate()) return null;
 
     for (var day in days) {
       day.exercises.removeWhere((e) => e.name.trim().isEmpty);
     }
 
+    final signature = _signature();
+    if (signature == _savedSignature) return _savedDays; // already saved, unchanged
+
+    final input = [
+      for (final d in days)
+        DayInput(
+          name: d.name.trim(),
+          weekday: d.weekday!,
+          exercises: [
+            for (final e in d.exercises)
+              ExerciseInput(name: e.name.trim(), sets: e.sets, reps: e.reps),
+          ],
+        ),
+    ];
+    final saved = await GymTrackScope.read(context).createPlan(planName.text.trim(), input);
+    _savedSignature = signature;
+    _savedDays = saved;
     widget.onSaved?.call(planName.text.trim(), days);
+    return saved;
+  }
+
+  Future<void> savePlan() => _run(() async {
+        final saved = await _save();
+        if (saved != null && mounted) showMessage('Plan saved');
+      });
+
+  /// Saves the plan, then opens the GymTrack app on the workout of today's day (else the first day).
+  Future<void> goToStart() => _run(() async {
+        final saved = await _save();
+        if (saved == null || !mounted) return;
+        final store = GymTrackScope.read(context);
+        await store.openWorkout(store.pickStartDay(saved)?.id);
+      });
+
+  Future<void> _run(Future<void> Function() action) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await action();
+    } catch (e) {
+      if (mounted) showGymTrackError(context, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   InputDecoration decoration(String hint) {
@@ -315,7 +380,7 @@ class _WorkoutPlanPageState extends State<WorkoutPlanPage> {
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               ElevatedButton(
-                onPressed: savePlan,
+                onPressed: _busy ? null : savePlan,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.black,
@@ -332,7 +397,7 @@ class _WorkoutPlanPageState extends State<WorkoutPlanPage> {
                 ),
               ),
               ElevatedButton(
-                onPressed: savePlan,
+                onPressed: _busy ? null : goToStart,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.black,

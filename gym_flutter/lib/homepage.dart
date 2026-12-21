@@ -12,6 +12,7 @@ class HomePage extends StatelessWidget {
   final String? lastWorkout; // مثال: "Pull Day · 52 min · 9,400 kg"
   final VoidCallback? onStartWorkout;
   final ValueChanged<int>? onTabSelected;
+  final VoidCallback? onOpenCoach; // يفتح شاشة الـ AI Coach في تطبيق GymTrack
 
   const HomePage({
     super.key,
@@ -25,6 +26,7 @@ class HomePage extends StatelessWidget {
     this.lastWorkout,
     this.onStartWorkout,
     this.onTabSelected,
+    this.onOpenCoach,
   });
 
   String _fmt(double v) => v.toStringAsFixed(v % 1 == 0 ? 0 : 1);
@@ -129,7 +131,7 @@ class HomePage extends StatelessWidget {
             ),
             SizedBox(height: 20),
             MaterialButton(
-              onPressed: () {},
+              onPressed: onOpenCoach,
               child: Container(
                 decoration: BoxDecoration(
                   color: Colors.black,

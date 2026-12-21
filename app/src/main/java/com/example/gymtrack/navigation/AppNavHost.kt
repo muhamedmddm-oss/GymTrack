@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.navigation.NavController
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.navigation.compose.NavHost
@@ -35,12 +37,24 @@ object AppRoutes {
  * HomeScreen only displays its content.
  */
 @Composable
-fun AppNavHost() {
+fun AppNavHost(
+    externalDestination: ExternalDestination? = null,
+    onExternalDestinationHandled: () -> Unit = {}
+) {
 
     val navController = rememberNavController()
 
     val backStackEntry = navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry.value?.destination?.route
+
+    // A screen requested by the Flutter app. It is opened only after the setup flow
+    // (a new user still sees onboarding first), on top of Home, so Back returns to Home.
+    LaunchedEffect(externalDestination, currentRoute) {
+        if (externalDestination != null && currentRoute != null && currentRoute != AppRoutes.SETUP) {
+            navController.openExternal(externalDestination)
+            onExternalDestinationHandled()
+        }
+    }
 
     // No bottom bar during onboarding, or while a workout or its summary is on screen
     // (leaving the timer by a tab tap would lose the running session).
@@ -168,5 +182,22 @@ fun AppNavHost() {
                 }
             )
         }
+    }
+}
+
+/**
+ * Opens a screen requested by another app. Everything above Home is cleared first, so repeated
+ * requests never pile up copies of the same screen (Back always leads to Home).
+ * An unfinished workout is not lost: its session stays in Room and is resumed when reopened.
+ */
+private fun NavController.openExternal(destination: ExternalDestination) {
+    val route = when (destination) {
+        ExternalDestination.Coach -> AppRoutes.COACH
+        is ExternalDestination.Workout ->
+            destination.dayId?.let { ActiveWorkoutRoutes.activeWorkout(it) } ?: WorkoutRoutes.PLANS
+    }
+    navigate(route) {
+        popUpTo(AppRoutes.HOME) { inclusive = false }
+        launchSingleTop = true
     }
 }

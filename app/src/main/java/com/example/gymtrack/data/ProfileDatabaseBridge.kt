@@ -33,3 +33,13 @@ suspend fun syncProfileToDatabaseIfMissing(context: Context, profile: MemberProf
         Log.e("ProfileBridge", "Could not sync the profile to the database", e)
     }
 }
+
+/** True when the shared database already has a profile (for example one saved by the Flutter app). */
+suspend fun hasProfileInDatabase(context: Context): Boolean = try {
+    GymTrackData.profiles(context).getProfile() != null
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    Log.e("ProfileBridge", "Could not read the profile from the database", e)
+    false
+}

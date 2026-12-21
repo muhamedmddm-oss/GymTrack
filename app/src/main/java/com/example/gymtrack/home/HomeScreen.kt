@@ -43,17 +43,27 @@ private val Green = Color(0xFF4CAF50)
 // Home Screen
 
 @Composable
-fun HomeScreen(onOpenCoach: (() -> Unit)? = null) {
+fun HomeScreen(
+    onOpenCoach: (() -> Unit)? = null,
+    onOpenWorkouts: (() -> Unit)? = null,
+    onOpenDay: ((dayId: Long) -> Unit)? = null,
+    onOpenSession: ((sessionId: Long) -> Unit)? = null
+) {
     val appContext = LocalContext.current.applicationContext
 
     val viewModel: HomeViewModel = viewModel(
         factory = viewModelFactory {
             initializer {
-                HomeViewModel(GymTrackData.profiles(appContext), GymTrackData.sessions(appContext))
+                HomeViewModel(
+                    profiles = GymTrackData.profiles(appContext),
+                    sessions = GymTrackData.sessions(appContext),
+                    workouts = GymTrackData.workouts(appContext)
+                )
             }
         }
     )
 
+    val upcomingDays by viewModel.upcomingDays.collectAsStateWithLifecycle()
     val profile by viewModel.profile.collectAsStateWithLifecycle()
     val completedSessions by viewModel.completedSessions.collectAsStateWithLifecycle()
     val weeklySessions by viewModel.weeklySessions.collectAsStateWithLifecycle()
@@ -66,7 +76,11 @@ fun HomeScreen(onOpenCoach: (() -> Unit)? = null) {
         completedSessions = completedSessions,
         weeklySessions = weeklySessions,
         lastWorkout = lastWorkout,
+        upcomingDays = upcomingDays,
         onOpenCoach = onOpenCoach,
+        onOpenWorkouts = onOpenWorkouts,
+        onOpenDay = onOpenDay,
+        onOpenSession = onOpenSession,
         modifier = Modifier
             .fillMaxSize()
             .background(Dark)
@@ -133,7 +147,11 @@ fun HomeTab(
     completedSessions: Int = 0,
     weeklySessions: Int = 0,
     lastWorkout: com.example.gymtrack.data.entity.WorkoutSessionEntity? = null,
+    upcomingDays: List<HomeDay> = emptyList(),
     onOpenCoach: (() -> Unit)? = null,
+    onOpenWorkouts: (() -> Unit)? = null,
+    onOpenDay: ((dayId: Long) -> Unit)? = null,
+    onOpenSession: ((sessionId: Long) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
 
@@ -187,7 +205,8 @@ fun HomeTab(
 
             StatCard(
                 title = "Weekly Workouts",
-                value = weeklySessions.toString(),
+                // e.g. "2/3": workouts done this week / training days from the profile
+                value = HomeStats.weeklyLabel(weeklySessions, profile?.trainingDaysPerWeek),
                 modifier = Modifier.weight(1f)
             )
 
@@ -200,14 +219,53 @@ fun HomeTab(
 
         Spacer(modifier = Modifier.height(28.dp))
 
-        SectionTitle(title = "Workout Plans")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(modifier = Modifier.weight(1f)) {
+                SectionTitle(title = "Next Workouts")
+            }
+            if (onOpenWorkouts != null && upcomingDays.isNotEmpty()) {
+                TextButton(onClick = onOpenWorkouts) {
+                    Text("See all", color = Orange)
+                }
+            }
+        }
 
         Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = "Open Workouts to view your saved plans and start a session.",
-            color = Gray,
-            fontSize = 14.sp
-        )
+
+        if (upcomingDays.isEmpty()) {
+            Text(
+                text = "You have no workout plan yet.",
+                color = Gray,
+                fontSize = 14.sp
+            )
+            if (onOpenWorkouts != null) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Button(
+                    onClick = onOpenWorkouts,
+                    colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = Dark)
+                ) {
+                    Text("Create a plan")
+                }
+            }
+        } else {
+            // The next 3 training days; tapping one opens its Day Details screen.
+            upcomingDays.take(3).forEach { day ->
+                Box(
+                    modifier = if (onOpenDay != null) {
+                        Modifier.clickable { onOpenDay(day.dayId) }
+                    } else {
+                        Modifier
+                    }
+                ) {
+                    WorkoutCard(
+                        title = day.name,
+                        subtitle = "${HomeStats.dayLabel(day.daysUntil, day.weekday)} • ${day.planName} • " +
+                            HomeStats.exercisesLabel(day.exerciseCount)
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+            }
+        }
 
         Spacer(modifier = Modifier.height(28.dp))
 
@@ -216,10 +274,19 @@ fun HomeTab(
         Spacer(modifier = Modifier.height(12.dp))
 
         if (lastWorkout != null) {
-            InfoCard(
-                title = lastWorkout.dayName,
-                subtitle = "${lastWorkout.durationSeconds / 60} Minutes • ${lastWorkout.planName}"
-            )
+            // Tapping the card opens that workout's summary.
+            Box(
+                modifier = if (onOpenSession != null) {
+                    Modifier.clickable { onOpenSession(lastWorkout.id) }
+                } else {
+                    Modifier
+                }
+            ) {
+                InfoCard(
+                    title = lastWorkout.dayName,
+                    subtitle = "${lastWorkout.durationSeconds / 60} Minutes • ${lastWorkout.planName}"
+                )
+            }
         } else {
             Text("No completed workouts yet.", color = Gray, fontSize = 14.sp)
         }

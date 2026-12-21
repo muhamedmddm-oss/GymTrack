@@ -42,8 +42,13 @@ fun AppNavHost() {
     val backStackEntry = navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry.value?.destination?.route
 
-    val showBottomBar =
-        currentRoute != null && currentRoute != AppRoutes.SETUP
+    // No bottom bar during onboarding, or while a workout or its summary is on screen
+    // (leaving the timer by a tab tap would lose the running session).
+    val showBottomBar = currentRoute != null && currentRoute !in setOf(
+        AppRoutes.SETUP,
+        ActiveWorkoutRoutes.ACTIVE_WORKOUT,
+        ActiveWorkoutRoutes.WORKOUT_SUMMARY
+    )
 
     val selectedTab = when (currentRoute) {
         AppRoutes.HOME, AppRoutes.COACH -> 0
@@ -106,7 +111,18 @@ fun AppNavHost() {
             // Home Page
             composable(AppRoutes.HOME) {
                 HomeScreen(
-                    onOpenCoach = { navController.navigate(AppRoutes.COACH) }
+                    onOpenCoach = { navController.navigate(AppRoutes.COACH) },
+                    onOpenWorkouts = {
+                        navController.navigate(WorkoutRoutes.PLANS) {
+                            launchSingleTop = true
+                            restoreState = true
+                            popUpTo(AppRoutes.HOME) { saveState = true }
+                        }
+                    },
+                    onOpenDay = { dayId -> navController.navigate(WorkoutRoutes.dayDetails(dayId)) },
+                    onOpenSession = { sessionId ->
+                        navController.navigate(ActiveWorkoutRoutes.workoutSummary(sessionId))
+                    }
                 )
             }
 
